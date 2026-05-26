@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,8 +18,19 @@ from src.conf.config import setup_logging, settings
 setup_logging(settings.LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage startup and shutdown lifecycle events."""
+    logger.info("Starting up application...")
+    logger.info(f"Environment: {settings.APP_ENV}")
+    logger.info(f"Database URL: {settings.safe_database_url}")
+    yield
+    logger.info("Shutting down application...")
+
 # Create FastAPI app
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_TITLE,
     description=settings.APP_DESCRIPTION,
     version=settings.APP_VERSION,
@@ -47,22 +59,6 @@ def rate_limit_exception_handler(request: Request, exc: Exception) -> Response:
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exception_handler)
 app.add_middleware(SlowAPIMiddleware)
-
-
-# Startup event
-@app.on_event("startup")
-async def startup_event():
-    """Initialize database and log startup."""
-    logger.info("Starting up application...")
-    logger.info(f"Environment: {settings.APP_ENV}")
-    logger.info(f"Database URL: {settings.safe_database_url}")
-
-
-# Shutdown event
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Log shutdown."""
-    logger.info("Shutting down application...")
 
 
 # Health check endpoint

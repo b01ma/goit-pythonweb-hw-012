@@ -11,6 +11,9 @@ The project includes:
 - Avatar upload to Cloudinary
 - CORS configuration through environment variables
 - Docker Compose setup for the API and PostgreSQL
+- Redis caching for authenticated current-user lookups
+- Password reset flow via tokenized email link
+- Role-based access control with `user` and `admin`
 
 ## Tech Stack
 
@@ -83,6 +86,7 @@ This starts:
 
 - FastAPI application on port `8000`
 - PostgreSQL on port `5432`
+- Redis on port `6379`
 
 The container startup command runs migrations automatically before starting Uvicorn.
 
@@ -102,11 +106,13 @@ The container startup command runs migrations automatically before starting Uvic
 - `POST /api/auth/login` — log in and receive `access_token`
 - `GET /api/auth/verify-email?token=...` — verify email
 - `POST /api/auth/request-email` — resend verification email
+- `POST /api/auth/forgot-password` — request password reset link
+- `POST /api/auth/reset-password` — confirm password reset with token
 
 ### Users
 
 - `GET /api/users/me` — get the current user profile, limited to `10/minute`
-- `PATCH /api/users/avatar` — upload or update the user avatar
+- `PATCH /api/users/avatar` — upload or update avatar (admin only)
 
 ### Contacts
 
@@ -118,6 +124,45 @@ The container startup command runs migrations automatically before starting Uvic
 - `DELETE /api/contacts/{contact_id}` — delete a contact
 
 All contact routes require authentication and return only the current user's data.
+
+## Password Reset Flow
+
+1. Call `POST /api/auth/forgot-password` with user email.
+2. If the account exists, the system sends a reset link with a short-lived token.
+3. Call `POST /api/auth/reset-password` with `token` and `new_password`.
+4. Password is updated securely and related cache entry is invalidated.
+
+Security note:
+
+- The forgot-password endpoint always returns a generic success message to prevent user enumeration.
+
+## Role-Based Access
+
+- Default role for new users is `user`.
+- `admin` users have elevated permissions.
+- Avatar update is restricted to `admin` role only.
+- Admin actions are logged into `logs/admin_actions.log`.
+
+## Running Tests with Docker Compose (CI Style)
+
+Run integration and unit tests in a dedicated container with PostgreSQL and Redis started:
+
+```bash
+docker compose --profile ci up --build --abort-on-container-exit --exit-code-from test test
+```
+
+This command:
+
+- Builds the image
+- Starts `postgres` and `redis`
+- Runs the `test` service (`pytest --cov=src`)
+- Returns the test container exit code for CI pipelines
+
+Clean up containers and volumes after test run:
+
+```bash
+docker compose --profile ci down -v
+```
 
 ## Data Notes
 

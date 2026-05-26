@@ -96,15 +96,16 @@ class ContactRepository:
 
     @staticmethod
     def get_all(db: Session, user_id: int, skip: int = 0, limit: int = 10) -> tuple[List[Contact], int]:
-        """Get paginated list of all contacts.
+        """Get a paginated list of all contacts for a user.
         
         Args:
             db: Database session
-            skip: Number of items to skip
-            limit: Number of items to return
-            
+            user_id: ID of the user who owns the contacts
+            skip: Number of items to skip (for pagination)
+            limit: Maximum number of items to return
+        
         Returns:
-            Tuple of (contacts list, total count)
+            Tuple of (list of Contact objects, total count)
         """
         total = (
             db.query(func.count(Contact.id)).filter(Contact.user_id == user_id).scalar() or 0
@@ -130,18 +131,19 @@ class ContactRepository:
         skip: int = 0,
         limit: int = 10,
     ) -> tuple[List[Contact], int]:
-        """Search contacts by first name, last name, or email.
+        """Search contacts by first name, last name, or email for a user.
         
         Args:
             db: Database session
+            user_id: ID of the user who owns the contacts
             first_name: Filter by first name (partial match)
             last_name: Filter by last name (partial match)
             email: Filter by email (partial match)
-            skip: Number of items to skip
-            limit: Number of items to return
-            
+            skip: Number of items to skip (for pagination)
+            limit: Maximum number of items to return
+        
         Returns:
-            Tuple of (contacts list, total count)
+            Tuple of (list of Contact objects, total count)
         """
         query = db.query(Contact).filter(Contact.user_id == user_id)
         filters = []
@@ -173,16 +175,17 @@ class ContactRepository:
         skip: int = 0,
         limit: int = 10,
     ) -> tuple[List[Contact], int]:
-        """Get contacts with birthdays in the next N days.
+        """Get contacts with birthdays in the next N days for a user.
         
         Args:
             db: Database session
+            user_id: ID of the user who owns the contacts
             days: Number of days to look ahead (default: 7)
-            skip: Number of items to skip
-            limit: Number of items to return
-            
+            skip: Number of items to skip (for pagination)
+            limit: Maximum number of items to return
+        
         Returns:
-            Tuple of (contacts list, total count)
+            Tuple of (list of Contact objects, total count)
         """
         today = date.today()
         end_date = today + timedelta(days=days)

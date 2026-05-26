@@ -12,4 +12,5 @@ htmlcov/
 dist/
 build/
 logs/*.log
+test.db
 .DS_Store

@@ -24,5 +24,6 @@ def update_avatar(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> UserResponse:
+    """Update current user avatar (admin only)."""
     user = UserService.update_avatar(db, current_user, file)
     return UserResponse.model_validate(user)

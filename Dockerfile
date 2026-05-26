@@ -14,7 +14,7 @@ RUN apt-get update \
 RUN pip install --no-cache-dir --upgrade pip poetry
 
 COPY pyproject.toml poetry.lock* README.md ./
-RUN poetry install --only main --no-root
+RUN poetry install --no-root
 
 COPY src ./src
 COPY alembic ./alembic

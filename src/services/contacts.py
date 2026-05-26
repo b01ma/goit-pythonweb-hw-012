@@ -15,12 +15,13 @@ class ContactService:
 
     @staticmethod
     def create_contact(db: Session, contact_data: ContactCreate, user: User) -> ContactResponse:
-        """Create a new contact.
+        """Create a new contact for a user.
         
         Args:
             db: Database session
             contact_data: Contact creation data
-            
+            user: User object (owner)
+        
         Returns:
             Created contact response
         """
@@ -30,12 +31,13 @@ class ContactService:
 
     @staticmethod
     def get_contact(db: Session, contact_id: int, user: User) -> ContactResponse:
-        """Get a contact by ID.
+        """Get a contact by ID for a user.
         
         Args:
             db: Database session
             contact_id: Contact ID
-            
+            user: User object (owner)
+        
         Returns:
             Contact response
         """
@@ -47,13 +49,14 @@ class ContactService:
     def get_all_contacts(
         db: Session, user: User, skip: int = 0, limit: int = 10
     ) -> PaginatedResponse[ContactResponse]:
-        """Get paginated list of all contacts.
+        """Get paginated list of all contacts for a user.
         
         Args:
             db: Database session
+            user: User object (owner)
             skip: Number of items to skip
             limit: Number of items to return
-            
+        
         Returns:
             Paginated response with contacts
         """
@@ -76,16 +79,17 @@ class ContactService:
         skip: int = 0,
         limit: int = 10,
     ) -> PaginatedResponse[ContactResponse]:
-        """Search contacts by first name, last name, or email.
+        """Search contacts by first name, last name, or email for a user.
         
         Args:
             db: Database session
+            user: User object (owner)
             first_name: Filter by first name
             last_name: Filter by last name
             email: Filter by email
             skip: Number of items to skip
             limit: Number of items to return
-            
+        
         Returns:
             Paginated response with matching contacts
         """
@@ -111,16 +115,17 @@ class ContactService:
         skip: int = 0,
         limit: int = 10,
     ) -> PaginatedResponse[ContactResponse]:
-        """Get contacts with upcoming birthdays.
+        """Get contacts with upcoming birthdays for a user.
         
         Args:
             db: Database session
+            user: User object (owner)
             days: Number of days to look ahead (default: 7)
             skip: Number of items to skip
             limit: Number of items to return
-            
+        
         Returns:
-            Paginated response with contacts having upcoming birthdays
+            Paginated response with contacts
         """
         logger.info(f"Fetching contacts with upcoming birthdays (next {days} days)")
         contacts, total = ContactRepository.get_upcoming_birthdays(db, user.id, days, skip, limit)
@@ -156,6 +161,11 @@ class ContactService:
         Args:
             db: Database session
             contact_id: Contact ID
+            user: User object (requester)
         """
         logger.info(f"Deleting contact with ID: {contact_id}")
         ContactRepository.delete(db, contact_id, user.id)
+        # Admin action logging
+        if hasattr(user, 'role') and getattr(user, 'role', None) == 'admin':
+            from src.utils.admin_logging import log_admin_action
+            log_admin_action(user.id, 'delete_contact', f"Deleted contact ID {contact_id}")

@@ -99,6 +99,17 @@ class AuthenticationError(APIException):
         )
 
 
+class AuthorizationError(APIException):
+    """Authorization error for forbidden operations."""
+
+    def __init__(self, detail: str = "Forbidden"):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            error="Forbidden",
+            detail=detail,
+        )
+
+
 class EmailVerificationError(APIException):
     """Email verification error."""
 

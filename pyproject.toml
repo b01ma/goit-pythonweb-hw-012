@@ -31,15 +31,16 @@ passlib = { version = "1.7.4", extras = ["bcrypt"] }
 slowapi = "^0.1.9"
 cloudinary = "1.41.0"
 bcrypt = "4.0.1"
+redis = "^5.2.1"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "7.4.3"
 pytest-asyncio = "0.21.1"
 httpx = "0.25.1"
+pytest-cov = "^6.0.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
 
 [tool.black]
 line-length = 100

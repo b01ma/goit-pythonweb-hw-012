@@ -69,6 +69,7 @@ class UserResponse(UserBase):
     """Schema for user response."""
 
     id: int
+    role: str
     is_verified: bool
     avatar_url: Optional[str] = None
     created_at: datetime
@@ -87,6 +88,19 @@ class RequestEmail(BaseModel):
     """Schema for requesting email verification."""
 
     email: EmailStr
+
+
+class PasswordResetRequest(BaseModel):
+    """Schema for requesting a password reset."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    """Schema for confirming a password reset."""
+
+    token: str
+    new_password: str = Field(..., min_length=6, max_length=128)
 
 
 class AvatarResponse(BaseModel):

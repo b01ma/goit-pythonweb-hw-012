@@ -6,7 +6,16 @@ from sqlalchemy.orm import Session
 
 from src.database.db import get_db
 from src.exceptions import ValidationError
-from src.schemas import MessageResponse, RequestEmail, TokenResponse, UserCreate, UserLogin, UserResponse
+from src.schemas import (
+    MessageResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    RequestEmail,
+    TokenResponse,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+)
 from src.services.auth import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -63,3 +72,25 @@ def request_email(
 ) -> MessageResponse:
     AuthService.request_verification_email(db, payload.email, background_tasks)
     return MessageResponse(message="Verification email sent")
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+def forgot_password(
+    payload: PasswordResetRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Request a password reset email."""
+    AuthService.request_password_reset(db, payload.email, background_tasks)
+    # Return generic message to avoid user enumeration.
+    return MessageResponse(message="If the email exists, a reset link has been sent")
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(
+    payload: PasswordResetConfirm,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Reset password with a valid reset token."""
+    AuthService.reset_password(db, payload.token, payload.new_password)
+    return MessageResponse(message="Password has been reset successfully")
